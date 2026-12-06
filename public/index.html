@@ -406,6 +406,20 @@ tb.addEventListener("contextmenu",e=>e.preventDefault());
 tb.addEventListener("keydown",e=>{ if((e.key===" "||e.key==="Enter")&&!e.repeat){ e.preventDefault(); startRec(); } });
 tb.addEventListener("keyup",e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); stopRec(true); } });
 
+// Hardware button (Arduino Leonardo sends Space): hold = record, release = stop and send.
+let keyHeld=false;
+function typingIn(el){ return el&&(el.tagName==="INPUT"||el.tagName==="TEXTAREA"||el.isContentEditable); }
+document.addEventListener("keydown",e=>{
+  if(e.code!=="Space"||e.repeat||keyHeld) return;
+  if(typingIn(e.target)||e.target===tb||!$("sheet").hidden) return;   // tb already handles its own keys
+  e.preventDefault(); keyHeld=true; startRec();
+});
+document.addEventListener("keyup",e=>{
+  if(e.code!=="Space"||!keyHeld) return;
+  e.preventDefault(); keyHeld=false; stopRec(true);
+});
+window.addEventListener("blur",()=>{ if(keyHeld){ keyHeld=false; stopRec(false); } });   // never get stuck recording
+
 (function(){ let c=(location.hash||"").slice(1); if(!c){ try{ c=localStorage.getItem("beepcode")||""; }catch(e){} }
   if(/^[a-z0-9]{4}$/i.test(c)) $("codeIn").value=c.toUpperCase(); })();
 openSheet(false); refresh(); connect();
